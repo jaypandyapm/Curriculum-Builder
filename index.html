@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Curriculum Builder</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #222636;
+      --border: #2e3347;
+      --accent: #6c63ff;
+      --accent-hover: #7d75ff;
+      --accent-light: rgba(108, 99, 255, 0.12);
+      --text: #e8eaf0;
+      --text-muted: #8b90a7;
+      --success: #4ade80;
+      --radius: 12px;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 64px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    header h1 {
+      font-size: clamp(1.8rem, 5vw, 2.8rem);
+      font-weight: 700;
+      background: linear-gradient(135deg, #6c63ff, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      margin-top: 8px;
+      color: var(--text-muted);
+      font-size: 1rem;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      margin-bottom: 24px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    textarea {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-family: inherit;
+      padding: 12px 14px;
+      transition: border-color 0.2s;
+      outline: none;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-light);
+    }
+
+    textarea { resize: vertical; min-height: 80px; }
+
+    input[type="number"] { max-width: 160px; }
+
+    .checkbox-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .checkbox-group label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 14px;
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 500;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--text);
+      transition: border-color 0.2s, background 0.2s;
+      user-select: none;
+    }
+
+    .checkbox-group input[type="checkbox"] { display: none; }
+
+    .checkbox-group label:has(input:checked) {
+      border-color: var(--accent);
+      background: var(--accent-light);
+      color: #a78bfa;
+    }
+
+    .checkbox-group label:hover {
+      border-color: var(--accent);
+    }
+
+    .checkbox-group label .checkmark {
+      width: 16px;
+      height: 16px;
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .checkbox-group label:has(input:checked) .checkmark {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .checkmark::after {
+      content: '';
+      width: 5px;
+      height: 9px;
+      border: 2px solid white;
+      border-top: none;
+      border-left: none;
+      transform: rotate(45deg) translateY(-1px);
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    .checkbox-group label:has(input:checked) .checkmark::after { opacity: 1; }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      font-family: inherit;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      letter-spacing: 0.02em;
+    }
+
+    .btn:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn:active:not(:disabled) { transform: scale(0.99); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* Loading */
+    .loader {
+      display: none;
+      text-align: center;
+      padding: 48px 24px;
+    }
+
+    .loader.active { display: block; }
+
+    .spinner {
+      width: 44px;
+      height: 44px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 16px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loader p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    /* Output */
+    #output {
+      display: none;
+    }
+
+    #output.active { display: block; }
+
+    .output-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .output-header h2 {
+      font-size: 1.2rem;
+      font-weight: 600;
+    }
+
+    .badge {
+      background: var(--accent-light);
+      color: #a78bfa;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px;
+      border: 1px solid rgba(108, 99, 255, 0.3);
+    }
+
+    /* Markdown styles */
+    .markdown-body { line-height: 1.7; }
+
+    .markdown-body h1,
+    .markdown-body h2,
+    .markdown-body h3 {
+      color: #a78bfa;
+      margin: 24px 0 10px;
+      font-weight: 700;
+    }
+
+    .markdown-body h1 { font-size: 1.4rem; }
+    .markdown-body h2 { font-size: 1.2rem; }
+    .markdown-body h3 { font-size: 1.05rem; }
+
+    .markdown-body p { margin-bottom: 12px; }
+
+    .markdown-body ul,
+    .markdown-body ol {
+      padding-left: 20px;
+      margin-bottom: 12px;
+    }
+
+    .markdown-body li { margin-bottom: 4px; }
+
+    .markdown-body ul ul,
+    .markdown-body ol ul {
+      margin-top: 4px;
+      color: var(--text-muted);
+    }
+
+    .markdown-body strong { color: var(--text); }
+
+    .markdown-body a {
+      color: #6c9fff;
+      text-decoration: none;
+    }
+
+    .markdown-body a:hover { text-decoration: underline; }
+
+    .markdown-body code {
+      background: var(--surface2);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.875em;
+    }
+
+    .markdown-body blockquote {
+      border-left: 3px solid var(--accent);
+      padding-left: 14px;
+      color: var(--text-muted);
+      margin: 12px 0;
+    }
+
+    .markdown-body hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 20px 0;
+    }
+
+    /* Error */
+    .error-box {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      border-radius: 8px;
+      padding: 14px 16px;
+      color: #fca5a5;
+      font-size: 0.9rem;
+      display: none;
+      margin-top: 12px;
+    }
+
+    .error-box.active { display: block; }
+
+    @media (max-width: 480px) {
+      .card { padding: 20px 16px; }
+      .checkbox-group label { padding: 8px 12px; font-size: 0.82rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Curriculum Builder</h1>
+      <p>Generate a personalised, week-by-week learning plan powered by AI</p>
+    </header>
+
+    <div class="card">
+      <form id="curriculumForm">
+        <div class="form-group">
+          <label for="topic">What do you want to learn?</label>
+          <textarea id="topic" placeholder="e.g. Machine Learning, Spanish, Guitar, Web Development…" required></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="existing">What do you already know about this topic?</label>
+          <textarea id="existing" placeholder="e.g. I know basic Python and understand what regression is…"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="timeline">What is your timeline?</label>
+          <input type="text" id="timeline" placeholder="e.g. 4 weeks, 3 months, 6 weeks" required />
+        </div>
+
+        <div class="form-group">
+          <label for="hours">Hours per week available</label>
+          <input type="number" id="hours" min="1" max="168" placeholder="e.g. 10" required />
+        </div>
+
+        <div class="form-group">
+          <label>Preferred learning medium</label>
+          <div class="checkbox-group">
+            <label><input type="checkbox" name="medium" value="Textbooks" /><span class="checkmark"></span> Textbooks</label>
+            <label><input type="checkbox" name="medium" value="Text Tutorials" /><span class="checkmark"></span> Text Tutorials</label>
+            <label><input type="checkbox" name="medium" value="Video Tutorials" /><span class="checkmark"></span> Video Tutorials</label>
+            <label><input type="checkbox" name="medium" value="Projects" /><span class="checkmark"></span> Projects</label>
+            <label><input type="checkbox" name="medium" value="Podcasts" /><span class="checkmark"></span> Podcasts</label>
+          </div>
+        </div>
+
+        <div class="error-box" id="errorBox"></div>
+
+        <button type="submit" class="btn" id="generateBtn">Generate Curriculum</button>
+      </form>
+    </div>
+
+    <div class="loader" id="loader">
+      <div class="spinner"></div>
+      <p>Building your personalised curriculum…</p>
+    </div>
+
+    <div class="card" id="output">
+      <div class="output-header">
+        <h2>Your Curriculum</h2>
+        <span class="badge">AI Generated</span>
+      </div>
+      <div class="markdown-body" id="curriculumContent"></div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script>
+    const SYSTEM_PROMPT = `You are a master academician. You have worked with thousands of students and helped them learn a variety of topics. Over the years you have built astute knowledge of building learning methods and curriculums. You are now tasked to generate a perfect curriculum for the user on the given topic based on the inputs provided to you. The user will give you the topic, the timeline to learn, hours per week available to dedicate, current level of the user and the preferred learning medium. You are required to give a week by week breakdown of the curriculum. It must contain the topics to be covered, the specific resources for the topic, the goal for the week and the deliverable for the week. The resources must match the preferred medium. If it is not available then provide an alternate medium with a note. Make sure the curriculum is highly personalised. If the inputs are such that a curriculum can't be practically built, advise the user to change the inputs. Structure your response in clean markdown. For each week use this exact format: Week number and theme as a heading, Goal as a single line, Topics as a numbered list, for each topic include its resources as a sub-list, Deliverable as a clear one line task at the end of the week.`;
+
+    const MAX_REQUESTS = 100;
+
+    function getTodayString() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function getUsage() {
+      try {
+        const stored = JSON.parse(localStorage.getItem('cb_usage'));
+        if (stored && stored.date === getTodayString()) return stored;
+      } catch (_) {}
+      return { date: getTodayString(), count: 0 };
+    }
+
+    function incrementUsage() {
+      const usage = getUsage();
+      usage.count += 1;
+      localStorage.setItem('cb_usage', JSON.stringify(usage));
+      return usage.count;
+    }
+
+    function isLimitReached() {
+      return getUsage().count >= MAX_REQUESTS;
+    }
+
+    const form = document.getElementById('curriculumForm');
+    const loader = document.getElementById('loader');
+    const output = document.getElementById('output');
+    const content = document.getElementById('curriculumContent');
+    const errorBox = document.getElementById('errorBox');
+    const generateBtn = document.getElementById('generateBtn');
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.classList.add('active');
+    }
+
+    function hideError() {
+      errorBox.classList.remove('active');
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideError();
+
+      const topic = document.getElementById('topic').value.trim();
+      const existing = document.getElementById('existing').value.trim();
+      const timeline = document.getElementById('timeline').value.trim();
+      const hours = document.getElementById('hours').value.trim();
+      const mediums = [...document.querySelectorAll('input[name="medium"]:checked')].map(cb => cb.value);
+
+      if (!topic || !timeline || !hours) {
+        showError('Please fill in all required fields.');
+        return;
+      }
+
+      if (isLimitReached()) {
+        showError('Daily limit reached. Come back tomorrow.');
+        return;
+      }
+
+      incrementUsage();
+
+      const userMessage = `Topic: ${topic}
+Current knowledge: ${existing || 'None / Complete beginner'}
+Timeline: ${timeline}
+Hours per week: ${hours}
+Preferred learning medium: ${mediums.length > 0 ? mediums.join(', ') : 'No preference'}`;
+
+      generateBtn.disabled = true;
+      output.classList.remove('active');
+      loader.classList.add('active');
+
+      try {
+        const response = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
+              contents: [{ role: 'user', parts: [{ text: userMessage }] }],
+              generationConfig: { temperature: 0.7 }
+            })
+          }
+        );
+
+        if (!response.ok) {
+          const err = await response.json().catch(() => ({}));
+          throw new Error(err?.error?.message || `API error ${response.status}`);
+        }
+
+        const data = await response.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+        if (!text) throw new Error('Empty response from API. Please try again.');
+
+        content.innerHTML = marked.parse(text);
+        output.classList.add('active');
+        output.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (err) {
+        showError(err.message || 'Something went wrong. Please try again.');
+      } finally {
+        loader.classList.remove('active');
+        generateBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
